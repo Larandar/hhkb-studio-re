@@ -1,0 +1,21 @@
+[package]
+name = "hhkb-studio-re-flasher"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+publish.workspace = true
+description = "HHKB Studio firmup (HID firmware-update) flasher (Studio F7/F6 dialect, Linux hidraw)."
+
+[[bin]]
+name = "hhkb-studio-re-flasher"
+path = "src/main.rs"
+
+[lib]
+name = "hhkb_studio_re_flasher"
+path = "src/lib.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

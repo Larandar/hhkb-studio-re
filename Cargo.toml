@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/hhkb-studio-re-flasher",
+    "crates/hhkb-studio-re-board",
+    "crates/hhkb-studio-re-prober",
+    "crates/hhkb-studio-re-rmk",
+]
+default-members = [
+    "crates/hhkb-studio-re-flasher",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "BSD-3-Clause"
+publish = false
+
+[workspace.dependencies]
+hhkb-studio-re-board = { path = "crates/hhkb-studio-re-board" }
+embassy-stm32 = { version = "0.6", features = ["stm32l433rc", "time-driver-any", "unstable-pac"] }
+embassy-executor = { version = "0.10", features = ["platform-cortex-m", "executor-thread"] }
+embassy-time = { version = "0.5", features = ["tick-hz-32_768"] }
+embassy-futures = "0.1"
+embassy-usb = "0.6"
+cortex-m = { version = "0.7.7", features = ["critical-section-single-core"] }
+cortex-m-rt = { version = "0.7.5", features = ["set-sp", "set-vtor"] }
+heapless = "0.9"
+static_cell = "2"
+
+[profile.release]
+codegen-units = 1
+debug = true          # in the ELF only; nothing extra reaches flash
+opt-level = "z"
+lto = "fat"
+overflow-checks = false
+panic = "abort"
+
+[profile.dev]
+opt-level = "s"

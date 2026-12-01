@@ -1,0 +1,11 @@
++HELP: AT+INFO                       chip, reset cause, option bytes, protection
++HELP: AT+DUMP=<addr>,<len>          hex dump (flash/system/RAM); +CRC ends it
++HELP: AT+SURVEY                     every free pin under pull-up and pull-down
++HELP: AT+MATRIX                     live +KEY events; any byte on the port stops it
++HELP: AT+PAIRS                      pull each matrix pin low, list pins that follow
++HELP: AT+I2CLEASE=<ms>              take the pad I2C bus for ms (decimal); 0 releases
++HELP: AT+SCAN=<sda>,<scl>           I2C address probe 0x08..0x77 (needs a lease)
++HELP: AT+READ=<sda>,<scl>,<addr>,<n>   read n bytes (<=32) from the device pointer
++HELP: AT+BOOT                       reset into PFU's bootloader (to flash another image)
++HELP: AT+RESET                      plain reset
++HELP: replies end with OK or ERROR:<reason>. numbers hex, 0x optional. pins like PB7.

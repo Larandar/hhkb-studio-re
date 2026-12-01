@@ -1,0 +1,13 @@
+tag: INFO
+version: 0.1.0
+uid: 3E004F001650323452333520
+flash_kib: "256"
+vtor: "08008400"
+rcc_csr: "14000602"
+own_watchdog: "false"
+optr: ffeff8bb
+rdp: "1"
+pcrop1sr: ffffffff
+pcrop1er: ffff0000
+wrp1ar: ff00ffff
+wrp1br: ff00ffff
