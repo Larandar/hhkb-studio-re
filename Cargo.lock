@@ -1082,6 +1082,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
+ "embassy-futures",
  "embassy-stm32",
  "embassy-time",
  "embassy-usb",
@@ -1111,8 +1112,13 @@ dependencies = [
  "embassy-usb",
  "heapless 0.9.4",
  "hhkb-studio-re-board",
+ "hhkb-studio-re-proto",
  "static_cell",
 ]
+
+[[package]]
+name = "hhkb-studio-re-proto"
+version = "0.1.0"
 
 [[package]]
 name = "hhkb-studio-re-rmk"
@@ -1123,9 +1129,11 @@ dependencies = [
  "embassy-executor",
  "embassy-futures",
  "embassy-stm32",
+ "embassy-sync",
  "embassy-time",
  "embassy-usb",
  "hhkb-studio-re-board",
+ "hhkb-studio-re-proto",
  "rmk",
  "static_cell",
 ]

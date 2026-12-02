@@ -1,0 +1,37 @@
+[workspace]
+
+[package]
+name = "hhkb-studio-re-tp"
+version = "0.1.0"
+edition = "2021"
+description = "Bare-metal custom CY8C4014LQI-422 (PSoC 4000) touchpad firmware for HHKB Studio"
+
+[lib]
+name = "hhkb_studio_re_tp"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hhkb-studio-re-tp"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+# Front Left is the only pad that may be flashed, so a plain build is its image.
+default = ["f-l"]
+s-l = []
+f-l = []
+f-r = []
+s-r = []
+minimal = []
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+debug = false
+panic = "abort"
+
+[profile.dev]
+opt-level = "z"
+panic = "abort"

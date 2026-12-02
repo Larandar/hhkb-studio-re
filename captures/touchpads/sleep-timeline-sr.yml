@@ -1,0 +1,19 @@
+# Side Right (0x0b) power-state register 0x07 after a swipe, RMK image, 2026-12-01.
+# One 200 s bus lease; each sample is AT+WRRD=PB9,PB8,0b,00,08, up to 5 attempts.
+# t is seconds after the pad task went idle, which is within about 3 s of the lift.
+# state: 02 = light sleep, 03 = deep sleep. Failed samples are kept: a sleeping pad
+# stalls the clock or returns a frame that turns into ff part-way.
+samples:
+  - {t_s: 6, attempts: 1, data: "005fffffffffffff", error: "", state: ""}
+  - {t_s: 11, attempts: 1, data: "0040000200004202", error: "", state: "02"}
+  - {t_s: 23, attempts: 5, data: "", error: "bus timeout", state: ""}
+  - {t_s: 30, attempts: 5, data: "", error: "bus timeout", state: ""}
+  - {t_s: 37, attempts: 2, data: "0040000200004202", error: "", state: "02"}
+  - {t_s: 50, attempts: 5, data: "", error: "bus timeout", state: ""}
+  - {t_s: 56, attempts: 1, data: "0040000200004203", error: "", state: "03"}
+  - {t_s: 69, attempts: 4, data: "0040000fffffffff", error: "", state: ""}
+  - {t_s: 77, attempts: 2, data: "0040000200004203", error: "", state: "03"}
+  - {t_s: 94, attempts: 4, data: "0040000200004203", error: "", state: "03"}
+  - {t_s: 110, attempts: 5, data: "", error: "bus timeout", state: ""}
+  - {t_s: 124, attempts: 4, data: "0040000200004203", error: "", state: "03"}
+  - {t_s: 145, attempts: 5, data: "", error: "bus timeout", state: ""}

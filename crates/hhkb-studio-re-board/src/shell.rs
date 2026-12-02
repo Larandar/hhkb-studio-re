@@ -49,8 +49,11 @@ const HELP_TAIL: &[&str] = &[
     "+HELP: AT+I2CLEASE=<ms>              take the pad I2C bus for ms (decimal); 0 releases",
     "+HELP: AT+SCAN=<sda>,<scl>           I2C address probe 0x08..0x77 (needs a lease)",
     "+HELP: AT+READ=<sda>,<scl>,<addr>,<n>   read n bytes (<=32) from the device pointer",
+    "+HELP: AT+WRRD=<sda>,<scl>,<addr>,<reg>,<n>   select 1B reg + repeated-START read",
+    "+HELP: AT+I2CWATCH=<sda>,<scl>,<addr>,<n>[,<ms>]   stream +DATA on change until RX/lease",
+    "+HELP: AT+REGWATCH=<sda>,<scl>,<addr>,<reg>,<n>[,<ms>]   stream +DATA from reg on change",
     "+HELP: AT+BOOT                       reset into PFU's bootloader (to flash another image)",
-    "+HELP: AT+RESET                      plain reset",
+    "+HELP: AT+RESET | AT+RST             plain reset of the STM32 (pads and Bluetooth keep running)",
     "+HELP: replies end with OK or ERROR:<reason>. numbers hex, 0x optional. pins like PB7.",
 ];
 
@@ -125,11 +128,14 @@ pub async fn run<E: Extra>(con: &mut Console<'_>, cause: ResetCause, extra: &mut
                 "I2CLEASE" => i2c::lease_cmd(con, a(0)).await,
                 "SCAN" => i2c::scan(con, a(0), a(1)).await,
                 "READ" => i2c::read(con, a(0), a(1), a(2), a(3)).await,
+                "WRRD" => i2c::wrrd(con, a(0), a(1), a(2), a(3), a(4)).await,
+                "I2CWATCH" => i2c::watch(con, a(0), a(1), a(2), a(3), a(4)).await,
+                "REGWATCH" => i2c::reg_watch(con, a(0), a(1), a(2), a(3), a(4), a(5)).await,
                 "BOOT" => {
                     acknowledge(con).await;
                     boot::enter_pfu_bootloader()
                 }
-                "RESET" => {
+                "RESET" | "RST" => {
                     acknowledge(con).await;
                     boot::system_reset()
                 }
@@ -210,6 +216,9 @@ fn crc32_byte(crc: u32, byte: u8) -> u32 {
     })
 }
 
+/// Longest wait for the host to take one dump line.
+const DUMP_LINE_TIMEOUT: Duration = Duration::from_secs(2);
+
 async fn dump(con: &mut Console<'_>, addr: Option<&str>, len: Option<&str>) -> Reply {
     let (Some(addr), Some(len)) = (parse_hex(addr), parse_hex(len)) else {
         return Err("usage: AT+DUMP=<addr>,<len>");
@@ -229,7 +238,11 @@ async fn dump(con: &mut Console<'_>, addr: Option<&str>, len: Option<&str>) -> R
             let _ = write!(s, "{:02x}", b);
             crc = crc32_byte(crc, b);
         }
-        con.line(&s).await;
+        // A dump with a hole is worse than none: stop at the first line the
+        // host does not take.
+        if !con.try_line(&s, DUMP_LINE_TIMEOUT).await {
+            return Err("host stopped reading; dump incomplete");
+        }
     }
     out!(con, "+CRC: crc32={:08x} len={:x}", !crc, len);
     Ok(())

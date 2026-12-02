@@ -7,11 +7,13 @@ publish.workspace = true
 
 [dependencies]
 hhkb-studio-re-board.workspace = true
+hhkb-studio-re-proto.workspace = true
 rmk = { version = "0.9", default-features = false }
-embassy-stm32.workspace = true
+embassy-stm32 = { workspace = true, features = ["exti"] }
 embassy-executor.workspace = true
 embassy-time.workspace = true
 embassy-futures.workspace = true
+embassy-sync = "0.8"
 embassy-usb.workspace = true
 static_cell.workspace = true
 cortex-m.workspace = true

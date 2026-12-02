@@ -60,13 +60,19 @@ pub async fn scan_row(row: usize) -> u16 {
 /// Blocking check for "a key is held", for use at boot before the executor
 /// has anything else to do. A key counts when it reads down on two scans 20 ms
 /// apart. Leaves the pins released.
+///
+/// Only rows 0 to 5 count. Row 6 (`PA15`) has no physical key in the stock
+/// keymap, and on hardware position (6, 4) reads closed with nothing pressed
+/// (probably a DIP switch, unconfirmed), which would send every boot to the
+/// bootloader.
 pub fn any_key_held() -> bool {
+    const KEY_ROWS: usize = 6;
     let mut seen = [0u16; ROWS];
     let mut held = false;
     idle();
     block_for(Duration::from_millis(2));
     for pass in 0..2 {
-        for (r, pin) in ROW_PINS.iter().enumerate() {
+        for (r, pin) in ROW_PINS.iter().enumerate().take(KEY_ROWS) {
             pin.open_drain_low();
             block_for(Duration::from_micros(50));
             let bits = read_columns();

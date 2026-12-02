@@ -10,5 +10,6 @@ embassy-stm32.workspace = true
 embassy-usb.workspace = true
 heapless.workspace = true
 embassy-time.workspace = true
+embassy-futures.workspace = true
 cortex-m.workspace = true
 cortex-m-rt.workspace = true

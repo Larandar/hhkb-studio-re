@@ -6,14 +6,23 @@
 //! `matrix` command prints the same positions with the stock legend, to
 //! confirm on the real board.
 //!
+//! Rows 0 to 6 are the scanned matrix. Rows 7 to 10 are virtual and never
+//! scanned: one row per touch pad (Side Left, Front Left, Front Right, Side
+//! Right), filled by `zonekeys` with zone gestures (columns: see
+//! `hhkb_studio_re_proto::zones::position`). Layer 1 is Transparent there, so
+//! layer 0 bindings still apply under Fn. The pad bindings are DEMO DEFAULTS.
+//!
 //! Left out for now: stock layers 2 and 3 (PFU's Bluetooth/profile keycodes),
-//! the virtual keys the gesture pads press (rows 5 to 7, columns 11 and 12 and
-//! (7,3), (7,4)), and the DIP switch remaps.
+//! the stock virtual keys the gesture pads press (rows 5 to 7, columns 11 and
+//! 12 and (7,3), (7,4)), and the DIP switch remaps.
 
 use rmk::types::action::KeyAction;
 use rmk::{a, k, mo};
 
-pub const ROW: usize = hhkb_studio_re_board::matrix::ROWS;
+/// Rows the scanner reads.
+pub const SCAN_ROW: usize = hhkb_studio_re_board::matrix::ROWS;
+/// Keymap rows: the scanned ones plus the virtual pad rows.
+pub const ROW: usize = hhkb_studio_re_proto::zones::KEYMAP_ROWS;
 pub const COL: usize = hhkb_studio_re_board::matrix::COLS;
 pub const NUM_LAYER: usize = 2;
 
@@ -34,6 +43,16 @@ pub const fn default_keymap() -> [[[KeyAction; COL]; ROW]; NUM_LAYER] {
             [XXX, XXX, k!(LAlt), k!(LGui), XXX, k!(Space), XXX, XXX, k!(RGui), k!(RAlt), XXX, XXX, XXX, XXX, XXX],
             [XXX, XXX, XXX, XXX, k!(MouseBtn1), k!(MouseBtn3), k!(MouseBtn2), XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX],
             [XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX],
+            // Virtual rows, one per pad: DEMO DEFAULT, edit freely. Columns 0..5
+            // taps by zone, 6..11 holds by zone, 12 slide step forward, 13 back.
+            // Side Left: slide steps scroll the wheel (flip `reversed` if backwards).
+            [XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, k!(MouseWheelDown), k!(MouseWheelUp), XXX],
+            // Front Left: unbound.
+            [XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX],
+            // Front Right: taps play/pause, volume down, volume up; hold on zone 2 mutes.
+            [k!(MediaPlayPause), k!(AudioVolDown), k!(AudioVolUp), XXX, XXX, XXX, XXX, XXX, k!(AudioMute), XXX, XXX, XXX, XXX, XXX, XXX],
+            // Side Right: as Side Left.
+            [XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, k!(MouseWheelDown), k!(MouseWheelUp), XXX],
         ],
         // Layer 1 (Fn), as stock.
         [
@@ -44,6 +63,8 @@ pub const fn default_keymap() -> [[[KeyAction; COL]; ROW]; NUM_LAYER] {
             [___, ___, ___, ___, ___, ___, ___, ___, k!(Stop), ___, ___, ___, ___, ___, ___],
             [XXX, XXX, XXX, XXX, k!(MouseBtn1), k!(MouseBtn3), k!(MouseBtn2), XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX],
             [XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX, XXX],
+            // Virtual rows: Transparent, layer 0 applies.
+            [___; COL], [___; COL], [___; COL], [___; COL],
         ],
     ]
 }

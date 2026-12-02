@@ -12,10 +12,10 @@ Both `FirmType` and the public firmware container `PD-ID100_B009_US.bin` hold si
 | --- | --- | --- | --- | --- |
 | 0 | `MCU` | STM32L433 application | `0x08008400` | 56 bytes |
 | 1 | `BT` | nRF52 application | `0x00019000` | 32 bytes |
-| 2 | `TouchPad1` | Pad F-L, Front Left | `0x08008400` | 56 bytes |
-| 3 | `TouchPad2` | Pad S-L, Side Left | `0x08008400` | 56 bytes |
-| 4 | `TouchPad3` | Pad F-R, Front Right | `0x08008400` | 56 bytes |
-| 5 | `TouchPad4` | Pad S-R, Side Right | `0x08008400` | 56 bytes |
+| 2 | `TouchPad1` | Pad S-L, Side Left (`0x08`, pad ID `0x12`) | `0x08008400` | 56 bytes |
+| 3 | `TouchPad2` | Pad F-L, Front Left (`0x09`, pad ID `0x22`) | `0x08008400` | 56 bytes |
+| 4 | `TouchPad3` | Pad F-R, Front Right (`0x0a`, pad ID `0x32`, not yet read on hardware) | `0x08008400` | 56 bytes |
+| 5 | `TouchPad4` | Pad S-R, Side Right (`0x0b`, pad ID `0x42`) | `0x08008400` | 56 bytes |
 
 `FirmupStart` sends `08 00 84 00` for every non-BT target, including the four touchpads. The BT address `00 01 90 00` (`0x00019000`) matches the nRF52 vector table base in the public B0.09 image.
 
@@ -79,7 +79,7 @@ Normal `AppFirmware` order:
 5. Bluetooth (`FirmType` 1): `FirmupForBTAndTouchPad(BT)` -> `FirmupStart` -> `FirmupSend` (32-byte packets) -> `FirmupEnd` (`rpt E3`) -> `ExitFirmup(BT)`.
 6. Main MCU (`FirmType` 0): `WriteMCUFirmWare` runs `FirmupStart` -> `FirmupSend` (56-byte packets) -> `FirmupEnd`, then reconnects.
 
-The STM32 runs the whole show. Neither the nRF52 nor the four Cypress touchpads have a USB connection; the STM32 takes their firmup frames over USB HID and forwards them on the internal buses. If you run custom STM32 firmware without that relay, PFU's Keymap Tool cannot update the pads or Bluetooth. Reflash stock `MAIN` first, run the vendor update, then flash your custom image back.
+The STM32 proxies all updates. Neither the nRF52 nor the four Cypress touchpads have a USB connection; the STM32 takes their firmup frames over USB HID and forwards them on the internal buses. If you run custom STM32 firmware without that relay, PFU's Keymap Tool cannot update the pads or Bluetooth. Reflash stock `MAIN` first, run the vendor update, then flash your custom image back.
 
 ## Minor open points
 

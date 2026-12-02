@@ -4,3 +4,11 @@
 *.swp
 *.swo
 *~
+
+# PFU firmware sections: produce them with `nu toolkit/mod.nu fw unpack <container>`
+/out/bt.bin
+/out/mcu-stock*.bin
+/out/tp*.cyacd
+
+# Per-crate build output (the pad firmware crate builds outside the workspace)
+/crates/*/target/

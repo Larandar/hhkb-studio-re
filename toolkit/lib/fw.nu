@@ -11,6 +11,16 @@ const ROOT = path self ../..
 const LOCAL_BIN = path self ../../target/release/hhkb-studio-re-flasher
 const APP_ID = "04FE:0016"   # as sysfs spells it (uppercase hex)
 const BOOT_ID = "04FE:0015"
+const RUNTIME_UDEV_RULE = "/run/udev/rules.d/70-hhkb-studio-re-tmp.rules"
+const UDEV_RULES = '# HHKB Studio application mode: VIA raw HID + firmup entry (0B 02)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04fe", ATTRS{idProduct}=="0016", MODE="0660", TAG+="uaccess"
+# PFU HID bootloader (firmup target): FirmupStart/Send/End
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04fe", ATTRS{idProduct}=="0015", MODE="0660", TAG+="uaccess"
+# STM32 ROM DFU bootloader
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", MODE="0660", TAG+="uaccess"
+# hhkb-studio-re-prober / hhkb-studio-re-rmk USB CDC AT console
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", MODE="0660", TAG+="uaccess"
+'
 
 # Known images: name -> (path under the repo root, one-line note).
 const IMAGES = [
@@ -175,6 +185,8 @@ export def build []: nothing -> nothing {
     let elf = ($ROOT | path join target $target release $image)
     let bin = ($out_dir | path join $"($image).bin")
     pack-elf $elf $bin
+    # Same checksum file the Nix build writes, so a tracked one never goes stale.
+    $"(open --raw $bin | hash sha256)  ($image).bin\n" | save --force $"($bin).sha256"
   }
   print ""
   images | print
@@ -222,16 +234,17 @@ export def probe [
   --out: path
   --timeout: duration = 2sec
   --rawlines
+  --autolease
 ]: nothing -> any {
   if ($args | is-empty) {
-    error make --unspanned { msg: "usage: toolkit fw probe <verb> [params...]  e.g. info, i2clease 500, scan PB7 PB6, boot" }
+    error make --unspanned { msg: "usage: toolkit fw probe <verb> [params...]  e.g. info, i2clease 10000, scan PB7 PB6, boot" }
   }
   let tl = (elevator)
   let port = (console-port)
   # The serial I/O below discards stty's errors, so a port we cannot open would
   # read as an empty reply: check access first.
   if $tl == "" and (^test -r $port -a -w $port | complete).exit_code != 0 {
-    error make --unspanned { msg: $"no read/write access to ($port | path expand). Add a udev uaccess rule, join dialout, or set: toolkit --elevate <tool>" }
+    error make --unspanned { msg: $"no read/write access to ($port | path expand). Run `toolkit --elevate <tool> fw access` \(until reboot\), add a udev uaccess rule, join dialout, or set: toolkit --elevate <tool>" }
   }
   let verb = ($args.0 | str uppercase)
   let params = ($args | skip 1)
@@ -239,13 +252,41 @@ export def probe [
 
   let secs = ([(($timeout / 1sec) | into int) 1] | math max | into string)
   # One fd opened read-write for the whole exchange, so no reply bytes are lost
-  # between the write and the read; `sed` stops at OK/ERROR, `timeout` is the
-  # backstop (matrix never sends OK). Under run0 the shell is a session leader
-  # with no terminal, so opening the port makes it the controlling terminal:
-  # `--foreground` keeps `cat` in the foreground group, or the kernel stops it
-  # on its first read (SIGTTIN) and the reply is lost.
-  let io = 'stty -F "$1" raw -echo clocal 115200 2>/dev/null; exec 3<>"$1"; printf "%s\r" "$2" >&3; timeout --foreground "$3" cat <&3 | tr -d "\r" | sed -n "/^OK$/{p;q};/^ERROR/{p;q};p"'
-  let resp = (run-external ...(elevated $tl [sh -c $io sh $port $cmd $secs]) | complete | get stdout | lines)
+  # between the write and the read. `awk` reads the port itself, so the call
+  # returns as soon as OK/ERROR arrives; `timeout` is the backstop (matrix/watch
+  # never send OK), and a command it had to cut is stopped with a newline.
+  # Under run0 the shell is a session leader with no terminal, so opening the
+  # port makes it the controlling terminal: `--foreground` keeps the reader in
+  # the foreground group, or the kernel stops it on its first read (SIGTTIN)
+  # and the reply is lost.
+  let io = 'stty -F "$1" raw -echo clocal 115200 2>/dev/null; exec 3<>"$1"; printf "%s\r" "$2" >&3; timeout --foreground "$3" awk "BEGIN{done=0} {sub(/\r\$/,\"\")} /^OK\$/{print; done=1; exit 0} /^ERROR/{print; done=1; exit 0} {print; fflush()} END{if(!done) exit 42}" <&3; if [ $? -ne 0 ]; then printf "\n" >&3; timeout --foreground 0.2 cat <&3 >/dev/null 2>&1; fi'
+
+  if $autolease {
+    # The lease call is given `lease_call_s` at most. The lease covers the main
+    # command plus that call, 2 s of margin and the device's stretch budget
+    # (a watch stops once less than its own T_op, about 1.3 s, is left), so a
+    # watch ends by the host newline (exit 42), not by lease_expired.
+    let lease_call_s = 1
+    let lease_ms = (($secs | into int) * 1000) + ($lease_call_s * 1000) + 2000 + 1300
+    let lease_resp = (run-external ...(elevated $tl [sh -c $io sh $port $"AT+I2CLEASE=($lease_ms)" ($lease_call_s | into string)]) | complete | get stdout | lines)
+    let lease_err = ($lease_resp | where ($it | str starts-with 'ERROR') | get 0?)
+    if $lease_err != null {
+      error make --unspanned { msg: $"prober autolease failed: ($lease_err)" }
+    }
+  }
+
+  let resp = (try {
+    let r = (run-external ...(elevated $tl [sh -c $io sh $port $cmd $secs]) | complete | get stdout | lines)
+    if $autolease {
+      run-external ...(elevated $tl [sh -c $io sh $port "AT+I2CLEASE=0" "1"]) | complete | ignore
+    }
+    $r
+  } catch { |e|
+    if $autolease {
+      run-external ...(elevated $tl [sh -c $io sh $port "AT+I2CLEASE=0" "1"]) | complete | ignore
+    }
+    error make --unspanned { msg: $e.msg }
+  })
 
   if ($resp | is-empty) {
     error make --unspanned { msg: $"no reply from the prober to ($cmd) within ($secs) s. Power-cycle the keyboard: unplug, batteries out, 5 s, replug." }
@@ -254,13 +295,39 @@ export def probe [
   let data = if ($term | is-empty) { $resp } else { $resp | first $term.index }
   let is_err = (if ($term | is-empty) { false } else { $term.item | str starts-with 'ERROR' })
   if $is_err { error make --unspanned { msg: $"prober (($cmd)): ($term.item)" } }
+  # A command that always ends with OK or ERROR and did not: the reply was cut
+  # by the timeout and must not pass for a complete one. Stream commands
+  # (matrix, the watches, LED tests) end by timeout and are exempt.
+  let always_ends = ($verb in [INFO HELP DUMP I2CLEASE SCAN READ WRRD PADSTAT PADZONE BTSTAT PADID PADINTHOLD BTQ BTSEND BTLISTEN]) or ($verb | str starts-with 'PADBL')
+  if ($term | is-empty) and $always_ends {
+    error make --unspanned { msg: $"($cmd): the reply did not end within ($secs) s \(got ($resp | length) lines\). Raise --timeout." }
+  }
 
   if $out != null {
     let hex = ($data | where ($it | str starts-with '+DUMP:')
       | each { |l| $l | parse --regex '\+DUMP: \w+ (?<h>[0-9a-f]+)' | get h.0? | default '' } | str join)
-    ($hex | decode hex) | save --raw --force $out
-    let crc = ($data | where ($it | str starts-with '+CRC:') | get 0? | default '(no +CRC line)')
-    print $"wrote ((open --raw $out | into binary | bytes length)) bytes to ($out)  (($crc))"
+    let bytes = ($hex | decode hex)
+    # The device ends a dump with its own length and CRC-32. A dump that does
+    # not match them is not saved: a short or corrupt image must never pass
+    # for a backup.
+    let crc_line = ($data | where ($it | str starts-with '+CRC:') | get 0?)
+    if $crc_line == null {
+      error make --unspanned { msg: $"($cmd): no +CRC line; the dump is incomplete and was not saved" }
+    }
+    let want = ($crc_line | parse --regex 'crc32=(?<crc>[0-9a-f]{8}) len=(?<len>[0-9a-f]+)' | get 0)
+    let want_len = ($want.len | into int --radix 16)
+    if ($bytes | bytes length) != $want_len {
+      error make --unspanned { msg: $"($cmd): got (($bytes | bytes length)) bytes, the device sent ($want_len); not saved" }
+    }
+    # gzip's trailer carries the same CRC-32, little-endian, 8 bytes from the end.
+    let gz = ($bytes | ^gzip -c | into binary | collect)
+    let n = ($gz | bytes length)
+    let got = ($gz | bytes at ($n - 8)..($n - 5) | bytes reverse | encode hex --lower)
+    if $got != $want.crc {
+      error make --unspanned { msg: $"($cmd): CRC-32 is ($got), the device computed ($want.crc); not saved" }
+    }
+    $bytes | save --raw --force $out
+    print $"wrote ($want_len) bytes to ($out)  \(crc32 ($got) verified\)"
     return
   }
   if $rawlines { return $data }
@@ -274,6 +341,50 @@ export def probe [
     }
   }
   $records
+}
+
+# ---------------------------------------------------------------- access
+
+# Grant (or --remove) temporary udev uaccess rules under /run/udev/rules.d/ so
+# the current session can talk to the Studio's HID, DFU, and CDC-ACM interfaces
+# without elevation until the next reboot. Uses the global --elevate tool.
+export def access [--remove]: nothing -> nothing {
+  let tl = (elevator)
+  if $tl == "" and (^id -u | str trim) != "0" {
+    error make --unspanned { msg: $"writing ($RUNTIME_UDEV_RULE) requires root. Pass --elevate <(elevators | str join '|')>, e.g.: toolkit --elevate sudo fw access" }
+  }
+
+  let udevadm = (which udevadm | where type == "external" | get path.0?)
+  if $udevadm == null {
+    error make --unspanned { msg: "udevadm is not on PATH." }
+  }
+
+  if $remove {
+    # `rm` is found by the elevated shell: `which rm` here answers with
+    # Nushell's built-in only, and /bin/rm does not exist on NixOS.
+    let rm_bin = "rm"
+    let script = '"$1" -f "$2" && "$3" control --reload-rules && "$3" trigger --subsystem-match=tty --subsystem-match=hidraw --subsystem-match=usb'
+    run-external ...(elevated $tl [sh -c $script sh $rm_bin $RUNTIME_UDEV_RULE $udevadm])
+    print $"removed ($RUNTIME_UDEV_RULE) and reloaded udev"
+    return
+  }
+
+  let install_bin = (which install | where type == "external" | get path.0?)
+  if $install_bin == null {
+    error make --unspanned { msg: "install is not on PATH." }
+  }
+
+  let tmp = (^mktemp --suffix .rules | str trim)
+  $UDEV_RULES | save --raw --force $tmp
+  let script = '"$1" -D -m 0644 "$2" "$3" && "$4" control --reload-rules && "$4" trigger --subsystem-match=tty --subsystem-match=hidraw --subsystem-match=usb'
+  try {
+    run-external ...(elevated $tl [sh -c $script sh $install_bin $tmp $RUNTIME_UDEV_RULE $udevadm])
+    rm -f $tmp
+  } catch { |e|
+    rm -f $tmp
+    error make --unspanned { msg: $e.msg }
+  }
+  print $"installed ($RUNTIME_UDEV_RULE) \(active until next reboot\)"
 }
 
 # ---------------------------------------------------------------- console

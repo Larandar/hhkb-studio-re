@@ -71,13 +71,23 @@ export def "fw restore" []: nothing -> nothing {
 
 @category fw
 export def "fw probe" [
-    ...args: string  # AT verb then params: info, i2clease 500, scan PB7 PB6, boot
+    ...args: string  # AT verb then params: info, i2clease 10000, scan PB7 PB6, boot
     --out: path  # dump: write the reassembled bytes here
     --timeout: duration = 2sec  # reply wait (raise for dump/matrix)
     --rawlines  # return the raw reply lines, unparsed
+    --autolease  # acquire I2C lease for --timeout + 4.3 s and release afterward
 ]: nothing -> any {
     const script = path self | path dirname | path join cli fw probe.nu
-    run --full-reparse $script ...$args --out=$out --timeout=$timeout --rawlines=$rawlines
+    run --full-reparse $script ...$args --out=$out --timeout=$timeout --rawlines=$rawlines --autolease=$autolease
+}
+
+@category fw
+@search-terms "udev uaccess permissions ttyACM hidraw dfu"
+export def "fw access" [
+    --remove  # Remove the temporary runtime udev rule
+]: nothing -> nothing {
+    const script = path self | path dirname | path join cli fw access.nu
+    run --full-reparse $script --remove=$remove
 }
 
 @category fw
@@ -215,6 +225,7 @@ export def --env --wrapped main [
         {command: "fw flash", purpose: "Flash an image through PFU's bootloader (writes)"}
         {command: "fw restore", purpose: "Reflash stock: always the way back"}
         {command: "fw probe", purpose: "Talk to the prober over its AT serial console"}
+        {command: "fw access", purpose: "Install temporary udev uaccess rules until next reboot"}
         {command: "fw console", purpose: "TUI: live image inventory, flash on Enter"}
         {command: "trace enhance", purpose: "DNG to copper trace map"}
         {command: "trace batch", purpose: "Trace-map many DNGs"}
@@ -241,7 +252,8 @@ def "main fw unpack" [container: path, --out-dir: path] { fw unpack $container -
 def "main fw build" [] { fw build }
 def "main fw flash" [image: string@image-names] { fw flash $image }
 def "main fw restore" [] { fw restore }
-def "main fw probe" [...args: string, --out: path, --timeout: duration = 2sec, --rawlines] { fw probe ...$args --out=$out --timeout=$timeout --rawlines=$rawlines }
+def "main fw probe" [...args: string, --out: path, --timeout: duration = 2sec, --rawlines, --autolease] { fw probe ...$args --out=$out --timeout=$timeout --rawlines=$rawlines --autolease=$autolease }
+def "main fw access" [--remove] { fw access --remove=$remove }
 def "main fw console" [] { fw console }
 def "main trace enhance" [dng: path, --channel: string = "R", --crop: string = "", --width: int = 2400, --color, --outdir: path] { trace enhance $dng --channel=$channel --crop=$crop --width=$width --color=$color --outdir=$outdir }
 def "main trace batch" [...dngs: path, --channel: string = "R", --width: int = 2400, --color] { trace batch ...$dngs --channel=$channel --width=$width --color=$color }

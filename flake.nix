@@ -55,6 +55,7 @@
               ./Cargo.lock
               ./crates/hhkb-studio-re-flasher
               ./crates/hhkb-studio-re-board
+              ./crates/hhkb-studio-re-proto
               ./crates/hhkb-studio-re-prober
               ./crates/hhkb-studio-re-rmk
             ];
@@ -66,6 +67,7 @@
               ./Cargo.lock
               ./crates/hhkb-studio-re-flasher
               ./crates/hhkb-studio-re-board
+              ./crates/hhkb-studio-re-proto
               ./crates/hhkb-studio-re-prober
               ./crates/hhkb-studio-re-rmk
               ./toolkit/lib/pack.nu

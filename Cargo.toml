@@ -4,6 +4,7 @@ members = [
     "crates/hhkb-studio-re-flasher",
     "crates/hhkb-studio-re-board",
     "crates/hhkb-studio-re-prober",
+    "crates/hhkb-studio-re-proto",
     "crates/hhkb-studio-re-rmk",
 ]
 default-members = [
@@ -18,6 +19,7 @@ publish = false
 
 [workspace.dependencies]
 hhkb-studio-re-board = { path = "crates/hhkb-studio-re-board" }
+hhkb-studio-re-proto = { path = "crates/hhkb-studio-re-proto" }
 embassy-stm32 = { version = "0.6", features = ["stm32l433rc", "time-driver-any", "unstable-pac"] }
 embassy-executor = { version = "0.10", features = ["platform-cortex-m", "executor-thread"] }
 embassy-time = { version = "0.5", features = ["tick-hz-32_768"] }

@@ -4,9 +4,29 @@ All board photos and trace maps under [media/](../media/) come from the PD-ID100
 
 ## Capture and processing
 
-`toolkit trace enhance <dng> --width 0` (`toolkit/lib/trace.nu`) built the board trace maps from raw DNG sensor captures. It pulls the red channel, runs flat-field correction and CLAHE contrast enhancement, and writes 8-bit grayscale PNGs at native 6140 x 8156 resolution.
+`toolkit trace enhance <dng> --width 0` (`toolkit/lib/trace.nu`) built the board trace maps from raw DNG sensor captures. It pulls the red channel, runs flat-field correction and CLAHE contrast enhancement, and writes 8-bit grayscale PNGs at native 6140 × 8156 resolution.
 
-Filenames follow `<board>-<side>-<index>-<region>__<hhmmss>.png`. The 67 raw source DNGs (~3.3 GB) sit outside this archive because of their size.
+Filenames follow `<board>-<side>-<index>-<region>__<hhmmss>.png`. The 67 raw source DNGs (~3.1 GiB) sit outside this archive because of their size.
+
+## Raw captures (`media/raw/`)
+
+The repo keeps thirteen controller-board DNGs because a plain color crop often shows copper and designators that the contrast-enhanced trace maps lose on angled shots. Location, XMP, and maker-note metadata are stripped; the files still decode with libraw. Each is 54 to 58 MiB (725 MiB in total). Never add a DNG straight from the phone: the originals carry GPS coordinates.
+
+| File | Side | Region |
+| --- | --- | --- |
+| [ctrl-front-1-usbc-FL-SL__184942.dng](../media/raw/ctrl-front-1-usbc-FL-SL__184942.dng) | Front | USB-C end, F-L and S-L connectors |
+| [ctrl-front-2-mid-left__184946.dng](../media/raw/ctrl-front-2-mid-left__184946.dng) | Front | Mid-left section |
+| [ctrl-front-3-mcu-context__184951.dng](../media/raw/ctrl-front-3-mcu-context__184951.dng) | Front | STM32 and surrounding traces |
+| [ctrl-front-4-mcu-close__185032.dng](../media/raw/ctrl-front-4-mcu-close__185032.dng) | Front | Close-up of the STM32 |
+| [ctrl-front-6-dip-SR-FR__184956.dng](../media/raw/ctrl-front-6-dip-SR-FR__184956.dng) | Front | DIP switches, S-R and F-R connectors |
+| [ctrl-front-7-dip-FR__184954.dng](../media/raw/ctrl-front-7-dip-FR__184954.dng) | Front | DIP switches and F-R; the sharpest view of F-R (`J9`), not among the trace maps |
+| [ctrl-back-1-power__185056.dng](../media/raw/ctrl-back-1-power__185056.dng) | Back | Power regulation area |
+| [ctrl-back-2-padrow__185059.dng](../media/raw/ctrl-back-2-padrow__185059.dng) | Back | Test pad row including SWD pads |
+| [ctrl-back-3-ffc-fanout__185204.dng](../media/raw/ctrl-back-3-ffc-fanout__185204.dng) | Back | Matrix FFC fanout |
+| [ctrl-back-5-usbc-end__185143.dng](../media/raw/ctrl-back-5-usbc-end__185143.dng) | Back | Bluetooth-module corner, including the area behind F-R next to `J12` |
+| [ctrl-back-6-label-mid__185104.dng](../media/raw/ctrl-back-6-label-mid__185104.dng) | Back | Label and mid section; not among the trace maps |
+| [ctrl-back-7-battery-end__185106.dng](../media/raw/ctrl-back-7-battery-end__185106.dng) | Back | Battery-spring end; not among the trace maps |
+| [ctrl-back-8-bt-corner__185108.dng](../media/raw/ctrl-back-8-bt-corner__185108.dng) | Back | Bluetooth-module corner, second angle; not among the trace maps |
 
 ## Controller and key PCBs (`media/board/`)
 
@@ -50,9 +70,9 @@ The `front` side holds the STM32L433RCT6, DIP switches, USB-C port, and the F-L,
 
 ## Gesture pads (`media/touchpads/`)
 
-The four capacitive touchpad strips stayed lodged in the plastic rim during teardown, so these are edge-on shots showing connector placement and seating rather than chip markings. Each angle comes as a grayscale trace map (`-trace`, PNG) and a colour render (`-color`, JPEG), which reads better under warm light.
+The four capacitive touchpad strips stayed lodged in the plastic rim during teardown, so these are edge-on shots showing connector placement and seating rather than chip markings. Each angle comes as a grayscale trace map (`-trace`, PNG) and a color render (`-color`, JPEG), which reads better under warm light.
 
-| Index | Colour JPEG | Grayscale trace PNG |
+| Index | Color JPEG | Grayscale trace PNG |
 | --- | --- | --- |
 | 1 | [touchpad-1-color__192738.jpg](../media/touchpads/touchpad-1-color__192738.jpg) | [touchpad-1-trace__192738.png](../media/touchpads/touchpad-1-trace__192738.png) |
 | 2 | [touchpad-2-color__192742.jpg](../media/touchpads/touchpad-2-color__192742.jpg) | [touchpad-2-trace__192742.png](../media/touchpads/touchpad-2-trace__192742.png) |
